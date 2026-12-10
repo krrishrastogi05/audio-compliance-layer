@@ -1,0 +1,39 @@
+{
+  "brand": "Lumora",
+  "campaign": "Glow Serum creator push",
+  "language": "en",
+  "lines": [
+    {
+      "id": "hook",
+      "type": "hook",
+      "required": true,
+      "text": "Okay, I need to tell you about the serum that fixed my morning routine."
+    },
+    {
+      "id": "claim_spots",
+      "type": "claim",
+      "required": false,
+      "claim_id": "C1",
+      "text": "Lumora Glow Serum visibly reduces dark spots in four weeks."
+    },
+    {
+      "id": "claim_ingredients",
+      "type": "claim",
+      "required": false,
+      "claim_id": "C2",
+      "text": "It has niacinamide and vitamin C, and it absorbs in seconds."
+    },
+    {
+      "id": "personal",
+      "type": "personal",
+      "required": false,
+      "text": "I use two drops every morning before my sunscreen."
+    },
+    {
+      "id": "cta",
+      "type": "cta",
+      "required": true,
+      "text": "Tap the link to try it, and use code GLOW for ten percent off."
+    }
+  ]
+}

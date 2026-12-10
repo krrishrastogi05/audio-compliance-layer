@@ -1,0 +1,29 @@
+[
+  {
+    "sku": "LUM-GS30",
+    "name": "Lumora Glow Serum",
+    "size": "30 ml",
+    "price": "₹799",
+    "color": "#E8613C",
+    "claim_id": "C1",
+    "image": ""
+  },
+  {
+    "sku": "LUM-GS50",
+    "name": "Lumora Glow Serum",
+    "size": "50 ml",
+    "price": "₹1199",
+    "color": "#C2452A",
+    "claim_id": "C1",
+    "image": ""
+  },
+  {
+    "sku": "LUM-GSDUO",
+    "name": "Lumora Glow Duo",
+    "size": "30 ml × 2",
+    "price": "₹1449",
+    "color": "#8E3B6B",
+    "claim_id": "C2",
+    "image": ""
+  }
+]

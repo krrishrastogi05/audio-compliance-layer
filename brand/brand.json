@@ -1,0 +1,84 @@
+{
+  "name": "Lumora",
+  "colors": {
+    "bg": "#FFF4EC",
+    "primary": "#E8613C",
+    "text": "#2B1B17",
+    "accent": "#F6C1A6"
+  },
+  "font": "Noto Sans",
+  "disclosure": "#ad · Paid partnership with Lumora",
+  "vocabulary": [
+    "niacinamide"
+  ],
+  "claims": {
+    "C1": {
+      "card": "Visibly reduces dark spots in 4 weeks*",
+      "footnote": "*Self-assessment study, 52 women, 4 weeks of twice-daily use.",
+      "markets": [
+        "IN",
+        "ZA"
+      ]
+    },
+    "C2": {
+      "card": "Niacinamide + Vitamin C. Absorbs in seconds.",
+      "footnote": "",
+      "markets": [
+        "IN",
+        "ZA",
+        "DE"
+      ]
+    }
+  },
+  "template": {
+    "segments": [
+      {
+        "type": "hook",
+        "on": false,
+        "dur": 1.5
+      },
+      {
+        "type": "creator",
+        "on": true
+      },
+      {
+        "type": "product",
+        "on": true,
+        "dur": 2
+      },
+      {
+        "type": "claim",
+        "on": true,
+        "dur": 2.8
+      },
+      {
+        "type": "end",
+        "on": true,
+        "dur": 2.5
+      }
+    ],
+    "formats": [
+      "9:16",
+      "4:5"
+    ],
+    "hook_text": "The serum that fixed my morning routine",
+    "offer_code": "GLOW",
+    "offer_text": "10% off",
+    "cta": "Shop now"
+  },
+  "banned_phrases": [
+    "permanently",
+    "permanent",
+    "cure",
+    "cures",
+    "guaranteed",
+    "guarantee",
+    "overnight",
+    "100 percent",
+    "hundred percent",
+    "removes dark spots",
+    "dermatologist recommended",
+    "no side effects",
+    "miracle"
+  ]
+}

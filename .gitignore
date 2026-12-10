@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Pipeline outputs
+out/
+
+# Takes: only the two computer-voiced samples are committed
+takes/*
+!takes/sample_*.mp4
+
+# Uploaded packshots
+brand/packshots/
+
+# Editor / tooling
+.github/
+.vscode/
+.idea/
+.claude/
+*.log
+Thumbs.db
+.DS_Store
