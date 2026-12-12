@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Audio compliance layer · Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#F6F5F2;--panel:#fff;--ink:#1C1A17;--mute:#6F6A63;--line:#E6E2DB;--acc:#E8613C;--ok:#1F8A5B;--okb:#E3F4EA;--warn:#A66A00;--warnb:#FFF2CC;--bad:#C2361B;--badb:#FCE3DD;--info:#2F6FB0;--infob:#E4EEF8}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:24px;padding:0 24px;height:58px;background:var(--ink);color:#fff}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;white-space:nowrap}
+.logo i{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--acc),#F6C1A6)}
+.logo small{font-weight:400;color:#bdb7ae}
+nav{display:flex;gap:4px}
+nav button{background:none;border:0;color:#cfc9c0;font:inherit;padding:8px 14px;border-radius:8px;cursor:pointer}
+nav button.on,nav button:hover{background:#2f2c28;color:#fff}
+#jobPill{margin-left:auto;font-size:13px;color:#cfc9c0;white-space:nowrap}
+#jobPill b{color:#fff}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px;animation:pulse 1s infinite alternate}
+@keyframes pulse{to{opacity:.3}}
+main{padding:20px 24px 60px;max-width:1500px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+h3{margin:0 0 12px;font-size:15px}h4{margin:18px 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+h4:first-child{margin-top:0}
+.muted{color:var(--mute)}
+button.primary,button.ghost{font:inherit;font-weight:600;border-radius:9px;padding:9px 16px;cursor:pointer;border:1px solid var(--ink)}
+button.primary{background:var(--ink);color:#fff}button.ghost{background:#fff;color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:flex;gap:8px;margin:12px 0}
+input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--ink);width:100%}
+textarea{resize:vertical}
+input[type=color]{padding:2px;height:34px;width:52px}
+input[type=checkbox]{width:auto}
+label{display:block;font-size:12px;color:var(--mute);margin-bottom:10px}
+label input,label textarea,label select{margin-top:4px}
+
+/* studio */
+.studio{display:grid;grid-template-columns:240px 340px 1fr;gap:16px;align-items:start}
+.take{padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
+.take.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.take b{display:block}
+.drop{display:flex;flex-direction:column;gap:2px;border:1.5px dashed #cfc9c0;border-radius:10px;padding:14px;text-align:center;cursor:pointer;color:var(--ink);margin:12px 0 0}
+.drop.over{border-color:var(--acc);background:#fff6f2}
+.drop span{font-size:12px;color:var(--mute)}
+#takeVid{width:100%;aspect-ratio:9/16;max-height:520px;background:#111;border-radius:10px;object-fit:contain}
+.pipe{list-style:none;padding:0;margin:0}
+.pipe li{display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.pipe li i{width:12px;height:12px;border-radius:50%;border:2px solid #cfc9c0}
+.pipe li.done i{background:var(--ok);border-color:var(--ok)}
+.pipe li.running i{border-color:var(--acc);border-top-color:transparent;animation:spin .8s linear infinite}
+.pipe li.error i{background:var(--bad);border-color:var(--bad)}
+.pipe li.skipped{opacity:.45}
+.pipe li small{display:block;color:var(--mute);font-size:12px}
+.pipe li span{font-variant-numeric:tabular-nums;color:var(--mute);font-size:12px}
+.pipe li.err{display:block;color:var(--bad);font-size:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.chip{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.c-ok{background:var(--okb);color:var(--ok)}.c-warn{background:var(--warnb);color:var(--warn)}.c-bad{background:var(--badb);color:var(--bad)}.c-info{background:var(--infob);color:var(--info)}.c-none{background:#eee;color:var(--mute)}
+.verdict{display:flex;align-items:center;gap:14px;padding:14px;border-radius:12px;background:var(--bg);margin-bottom:6px}
+.verdict small{display:block;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.verdict .chip{font-size:13px;padding:4px 12px}
+.verdict .arr{color:var(--mute);font-size:12px}
+.flags{list-style:none;padding:0;margin:0}
+.flags li{padding:10px 12px;border-radius:10px;margin-bottom:6px;cursor:pointer;border-left:4px solid}
+.flags li.block{background:var(--badb);border-color:var(--bad)}.flags li.review{background:var(--warnb);border-color:#E0A800}.flags li.retake{background:#FDEBD3;border-color:#D9822B}
+.flags li .ts{float:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.flags li small{display:block;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;color:var(--mute);font-weight:600;padding:6px;border-bottom:1px solid var(--line)}
+td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.seek{cursor:pointer}tr.seek:hover td{background:#faf9f6}
+.tx{line-height:2}
+.w{padding:2px 1px;border-radius:3px;cursor:pointer}
+.w.kept{background:#DDF3E5}.w.banned{background:#F6A595;font-weight:700}.w.offscript{background:#FFF0B3}.w.review{background:#FFE29A}.w.filler{color:#aaa}
+.legend{font-size:12px;color:var(--mute)}.legend .w{margin-right:6px}
+.ads{margin-top:16px}
+.ph{display:flex;align-items:baseline;gap:12px}
+.fmtrow{display:flex;gap:16px;overflow-x:auto;padding-bottom:6px}
+.fmtrow figure{margin:0;flex:0 0 auto}
+.fmtrow video{height:360px;border-radius:10px;background:#111;display:block}
+.fmtrow figcaption{font-size:12px;color:var(--mute);margin-top:6px}
+
+/* template */
+.tpl{display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start}
+.seg{display:grid;grid-template-columns:auto 1fr 90px auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:#fff}
+.seg.off{opacity:.5}
+.seg small{color:var(--mute);font-size:12px}
+.mv{display:flex;flex-direction:column}
+.mv button{border:0;background:none;cursor:pointer;font-size:10px;line-height:1.2;color:var(--mute);padding:0 2px}
+.dur{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mute)}
+.dur input{width:58px;padding:4px 6px}
+.chk{display:inline-flex;align-items:center;gap:6px;margin-right:14px;color:var(--ink);font-size:13px}
+.colors{display:flex;gap:14px}
+.colors label{margin:0}
+.pvbar{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.pvbar select{width:auto}
+.strip{display:flex;align-items:center;gap:10px;overflow-x:auto;padding:6px 2px 10px}
+.cardbox{flex:0 0 auto;text-align:center}
+.frame{overflow:hidden;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.08);background:#ddd;position:relative}
+.frame iframe{border:0;transform-origin:0 0;pointer-events:none;position:absolute;top:0;left:0}
+.frame video{width:100%;height:100%;object-fit:cover;display:block}
+.frame .ph2{display:flex;height:100%;align-items:center;justify-content:center;color:#fff;background:#3A2A26;font-size:12px}
+.cardbox small{display:block;margin-top:6px;font-size:12px;color:var(--mute)}
+.arrow{color:#bbb}
+.total{font-size:13px;color:var(--mute)}
+
+/* forms */
+.cols{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start}
+.line{display:grid;grid-template-columns:auto 110px 100px 90px 1fr auto;gap:8px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.line .req{font-size:12px;color:var(--mute);display:flex;gap:4px;align-items:center;padding-top:8px}
+.x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:16px;padding:6px}
+.x:hover{color:var(--bad)}
+.add{border:1px dashed #cfc9c0;background:none;border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit;color:var(--mute);margin-top:8px}
+.claim{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.claim b{font-size:13px}
+.prod td{padding:6px 4px}
+.pack{display:flex;align-items:center;gap:8px}
+.pack img{width:38px;height:38px;object-fit:contain;border-radius:6px;background:#f2f0ec}
+.pack .none{width:38px;height:38px;border-radius:6px;background:#f2f0ec;font-size:9px;color:var(--mute);display:flex;align-items:center;justify-content:center;text-align:center}
+.pack button{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 8px;cursor:pointer}
+.savebar{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+
+/* how */
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+.node{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;position:relative}
+.node b{display:block;margin-bottom:4px}
+.node code{font-size:11px;color:var(--acc)}
+.node p{margin:6px 0 0;font-size:12.5px;color:var(--mute)}
+.node em{position:absolute;top:10px;right:12px;font-style:normal;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.how2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.how2 ol{margin:0;padding-left:20px}.how2 li{margin-bottom:8px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+nav button{white-space:nowrap}
+@media(max-width:1250px){.logo small{display:none}}
+@media(max-width:1100px){.studio,.tpl,.cols,.how2{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><i></i>Audio compliance layer <small>· checks what's said, not just what's shown</small></div>
+  <nav>
+    <button data-v="studio" class="on">Studio</button>
+    <button data-v="template">Template</button>
+    <button data-v="script">Script &amp; claims</button>
+    <button data-v="products">Products</button>
+    <button data-v="how">How it works</button>
+  </nav>
+  <div id="jobPill"></div>
+</header>
+
+<main>
+<section id="v-studio" class="view on">
+  <div class="studio">
+    <aside class="panel">
+      <h3>Takes</h3>
+      <div id="takeList"></div>
+      <label class="drop" id="drop"><input type="file" accept="video/*" hidden id="upl"><b>+ Upload a take</b><span>vertical phone video · mp4 / mov / webm</span></label>
+    </aside>
+    <div class="panel">
+      <video id="takeVid" controls playsinline></video>
+      <div class="btns"><button class="ghost" id="bCheck">Check only</button><button class="primary" id="bRun">Process → ads</button></div>
+      <ol class="pipe" id="pipe"></ol>
+    </div>
+    <div class="panel" id="review"></div>
+  </div>
+  <div class="panel ads"><div class="ph"><h3>Generated ads</h3><span class="muted" id="adsMeta"></span></div><div id="adGrid"></div></div>
+</section>
+
+<section id="v-template" class="view">
+  <div class="tpl">
+    <div class="panel" id="tplForm"></div>
+    <div class="panel">
+      <div class="pvbar"><h3 style="margin:0">Live preview</h3>
+        <select id="pvProd"></select><select id="pvFmt"></select>
+        <span class="total" id="pvTotal"></span></div>
+      <div class="strip" id="strip"></div>
+      <p class="muted" style="margin:8px 0 0;font-size:12.5px">Cards are plain HTML rendered by headless Chromium, so the same template renders every product row and format. The creator slot shows the approved, auto-cut clip of the selected take.</p>
+      <div class="savebar"><button class="ghost" data-save="brand">Save template</button><button class="primary" data-save="brand" data-then="full">Save &amp; re-render ads</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-script" class="view">
+  <div class="cols">
+    <div class="panel"><h3>Approved script</h3><p class="muted" style="margin-top:-6px">The creator's take is checked line by line against this. Claims are matched more strictly than chat.</p><div id="lines"></div><button class="add" id="addLine">+ Add line</button></div>
+    <div>
+      <div class="panel"><h3>Claims library</h3><div id="claims"></div><button class="add" id="addClaim">+ Add claim</button></div>
+      <div class="panel" style="margin-top:16px"><h3>Banned phrases</h3><p class="muted" style="margin-top:-6px">One per line. Blocked wherever they're said.</p><textarea id="banned" rows="9"></textarea></div>
+      <div class="savebar"><button class="ghost" data-save="script">Save</button><button class="primary" data-save="script" data-then="check">Save &amp; re-check take</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-products" class="view">
+  <div class="panel">
+    <h3>Product feed</h3><p class="muted" style="margin-top:-6px">One row = one ad per format. Upload a real packshot to replace the placeholder bottle.</p>
+    <table class="prod"><thead><tr><th>SKU</th><th>Name</th><th>Size</th><th>Price</th><th>Colour</th><th>Claim</th><th>Packshot</th><th></th></tr></thead><tbody id="prodRows"></tbody></table>
+    <button class="add" id="addProd">+ Add product</button>
+    <input type="file" accept="image/png,image/jpeg,image/webp" hidden id="packUpl">
+    <div class="savebar"><button class="ghost" data-save="products">Save</button><button class="primary" data-save="products" data-then="full">Save &amp; re-render ads</button></div>
+  </div>
+</section>
+
+<section id="v-how" class="view">
+  <div class="panel" style="margin-bottom:16px;display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <div><h4>Checked today (image-based)</h4><p style="margin:0">On-screen text, logos, layout and safe zones, prohibited claims in visible copy. Video is reviewed by people.</p></div>
+    <div><h4>This layer adds (speech)</h4><p style="margin:0">What's <b>said</b>: every spoken line matched against the approved script and claims library, with timestamps, then auto-cut and re-templated. Demo case: creator (UGC) video. Same layer for voiceovers, spokesperson ads and dubs.</p></div>
+  </div>
+  <div class="flow" id="flow"></div>
+  <div class="how2">
+    <div class="panel"><h3>How the check decides</h3><ol id="rules"></ol></div>
+    <div class="panel"><h3>Why it's built this way</h3><ol>
+      <li><b>Check against the approved script, not "anything risky".</b> An open-ended AI judgement becomes a narrow matching problem that is cheap, explainable and testable.</li>
+      <li><b>Prime speech recognition with brand names only.</b> Priming with the script would make Whisper "hear" the script and hide the drift we're looking for.</li>
+      <li><b>Claims live on template cards.</b> Footnotes, prices and disclosure are rendered, never spoken, so they're right by construction.</li>
+      <li><b>A dropped qualifier is a different claim.</b> "Reduces dark spots" is 93% similar to "visibly reduces dark spots" but legally stronger, so every key claim word must be said.</li>
+      <li><b>No LLM in the loop.</b> Deterministic, local and auditable. The one place an LLM would help is sorting off-script speech into chat vs possible claim, as advice to the reviewer only.</li>
+      <li><b>Templates are HTML.</b> Same idea as AI Studio's templates: one design, every product row and every format; Indic fonts render correctly through the browser.</li>
+    </ol></div>
+  </div>
+</section>
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S = null, sel = localStorage.getItem('take'), R = null, poll = null, prevTimer = null;
+
+const STEPS = [
+  ['transcribe', 'Transcribe', 'Whisper (transformers.js), local CPU → word timestamps', 'src/transcribe.js'],
+  ['check', 'Check against script', 'text similarity + multilingual MiniLM, banned-phrase rules', 'src/check.js'],
+  ['cut', 'Auto-cut', 'ffmpeg trims by word timing, loudness, captions', 'src/video.js · cutToLines()'],
+  ['cards', 'Render cards', 'HTML templates → headless Chromium (Playwright)', 'src/cards.js · cardHtml()'],
+  ['ads', 'Assemble ads', 'ffmpeg concat per product × format', 'src/video.js · assembleAd()'],
+];
+const SEG = {hook: 'Hook card', creator: 'Creator clip', product: 'Product card', claim: 'Claim card', end: 'End card'};
+const STATUS = {matched: ['matched', 'ok'], paraphrased: ['paraphrased', 'info'], reworded: ['reworded claim', 'warn'], missing: ['missing', 'none']};
+const VCLS = v => ({'approved': 'ok', 'ready for sign-off': 'ok', 'needs review': 'warn'}[v] || 'bad');
+const t = s => s == null ? '–' : `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+
+async function api(path, body, raw) {
+  const opt = body === undefined ? {} : {method: 'POST', body: raw ? body : JSON.stringify(body)};
+  const r = await fetch(path, opt);
+  const d = (r.headers.get('content-type') || '').includes('json') ? await r.json() : await r.text();
+  if (!r.ok) throw new Error(d.error || d);
+  return d;
+}
+function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2600); }
+
+async function refresh() {
+  S = await api('/api/state');
+  if (!S.takes.some(x => x.name === sel)) sel = (S.takes.find(x => x.verdict) || S.takes[0] || {}).name;
+  renderTakes(); renderJob();
+  if (sel) await selectTake(sel, true);
+  renderTemplate(); renderScript(); renderProducts(); renderHow();
+  if (S.job.running) startPoll();
+}
+
+/* ---------- studio ---------- */
+function renderTakes() {
+  $('#takeList').innerHTML = S.takes.map(x => {
+    const v = x.verdict;
+    return `<div class="take ${x.name === sel ? 'on' : ''}" data-take="${esc(x.name)}"><b>${esc(x.name)}</b>
+      ${v ? `<span class="chip c-${VCLS(v.as_recorded)}">${esc(v.as_recorded)}</span> <span class="muted" style="font-size:12px">${x.ads} ads</span>` : '<span class="chip c-none">not processed</span>'}</div>`;
+  }).join('') || '<p class="muted">No takes yet. Upload one.</p>';
+}
+async function selectTake(name, keepVideo) {
+  sel = name; localStorage.setItem('take', name);
+  const tk = S.takes.find(x => x.name === name);
+  const vid = $('#takeVid');
+  if (!keepVideo || !vid.src.includes(tk.url.split('?')[0])) vid.src = tk.url;
+  R = await api('/api/result?take=' + encodeURIComponent(name));
+  renderTakes(); renderPipe(); renderReview(); renderAds(); renderPreview();
+}
+$('#takeList').onclick = e => { const el = e.target.closest('[data-take]'); if (el) selectTake(el.dataset.take); };
+function seek(s) { if (s == null) return; const v = $('#takeVid'); v.currentTime = Math.max(0, s - 0.3); v.play(); }
+
+function renderPipe() {
+  const st = {};
+  const live = S.job.take === sel && S.job.steps.length;
+  if (live) S.job.steps.forEach(s => st[s.name] = s);
+  else if (R?.run?.timings) Object.entries(R.run.timings).forEach(([k, v]) => st[k] = {status: 'done', secs: v});
+  $('#pipe').innerHTML = STEPS.map(([k, label, tech]) => {
+    const s = st[k] || {status: 'pending'};
+    const right = s.status === 'running' ? (s.detail || 'running…') : s.status === 'done' && s.secs != null ? `${(+s.secs).toFixed(1)} s` : s.status === 'skipped' ? 'skipped' : '';
+    return `<li class="${s.status}"><i></i><div><b>${label}</b><small>${tech}</small></div><span>${right}</span></li>`;
+  }).join('') + (live && S.job.error ? `<li class="err">${esc(S.job.error)}</li>` : '');
+  const busy = S.job.running;
+  $('#bCheck').disabled = $('#bRun').disabled = busy || !sel;
+}
+
+function renderReview() {
+  const el = $('#review');
+  if (!R) { el.innerHTML = '<h3>Review</h3><p class="muted">This take hasn\'t been checked yet. Press <b>Check only</b> for the compliance report, or <b>Process → ads</b> for everything.</p>'; return; }
+  const v = R.verdict;
+  const flags = R.flags.map(f => `<li class="${f.severity}" data-t="${f.start ?? ''}">
+      <span class="ts">${t(f.start)}</span><b>${{block: '⛔ Blocked', review: '🟡 Review', retake: '🔁 Re-take'}[f.severity]} · ${esc(f.kind)}</b>
+      “${esc(f.text)}”${f.rule ? `<small>${esc(f.rule)}</small>` : ''}</li>`).join('') || '<li class="muted" style="cursor:default">No flags. Every word is accounted for.</li>';
+  const lines = R.lines.map(l => {
+    const [label, cls] = STATUS[l.status];
+    return `<tr class="seek" data-t="${l.start ?? ''}"><td><b>${esc(l.id)}</b><br><span class="muted">${esc(l.type)}${l.required ? ' · required' : ''}</span></td>
+      <td><span class="chip c-${cls}">${label}</span>${l.dropped?.length ? `<br><small class="muted">dropped “${esc(l.dropped.join(' '))}”</small>` : ''}</td>
+      <td>${l.status === 'missing' ? '–' : l.score.toFixed(2)}</td><td>${l.kept ? 'kept' : '<span class="muted">cut</span>'}</td><td>${esc(l.said) || '<span class="muted">not said</span>'}</td></tr>`;
+  }).join('');
+  const words = R.words.map((w, i) => `<span class="w ${R.state[i]}" data-t="${w.s}">${esc(w.w)}</span>`).join(' ');
+  el.innerHTML = `<div class="verdict"><div><small>As recorded</small><span class="chip c-${VCLS(v.as_recorded)}">${esc(v.as_recorded)}</span></div>
+      <span class="arr">→ auto-cut to approved lines →</span><div><small>After cut</small><span class="chip c-${VCLS(v.after_cut)}">${esc(v.after_cut)}</span></div></div>
+    <h4>Flags · click to jump</h4><ul class="flags">${flags}</ul>
+    <h4>Script lines</h4><table><tr><th>Line</th><th>Status</th><th>Score</th><th>In ad</th><th>What was said</th></tr>${lines}</table>
+    <h4>Transcript</h4><div class="legend"><span class="w kept">kept</span><span class="w offscript">off-script</span><span class="w review">needs review</span><span class="w banned">banned</span><span class="w filler">filler</span></div>
+    <p class="tx">${words}</p>`;
+}
+$('#review').onclick = e => { const el = e.target.closest('[data-t]'); if (el && el.dataset.t !== '') seek(+el.dataset.t); };
+
+function renderAds() {
+  const by = {};
+  (R?.ads || []).forEach(a => (by[a.fmt] ||= []).push(a));
+  const name = sku => S.products.find(p => p.sku === sku);
+  $('#adsMeta').textContent = R?.ads?.length ? `${R.ads.length} ads from one take · ${Object.keys(by).length} format(s) × ${new Set(R.ads.map(a => a.sku)).size} product(s)` : '';
+  $('#adGrid').innerHTML = Object.keys(S.formats).filter(f => by[f]).map(f => [f, by[f]]).map(([f, list]) => `<h4>${f}</h4><div class="fmtrow">${list.map(a => {
+      const p = name(a.sku);
+      return `<figure><video src="${a.url}" muted loop autoplay playsinline controls style="aspect-ratio:${f.replace(':', '/')}"></video>
+        <figcaption><b>${esc(p ? p.name : a.sku)}</b> ${esc(p?.size || '')} · ${esc(p?.price || '')}</figcaption></figure>`;
+    }).join('')}</div>`).join('') || '<p class="muted">No ads yet. Process the take to render one ad per product and format.</p>';
+}
+
+async function run(full) {
+  if (!sel) return toast('Select a take first');
+  try { await api('/api/run', {take: sel, full}); } catch (e) { return toast(e.message); }
+  S.job = await api('/api/job'); renderJob(); renderPipe(); startPoll();
+}
+$('#bCheck').onclick = () => run(false);
+$('#bRun').onclick = () => run(true);
+
+function startPoll() {
+  clearInterval(poll);
+  poll = setInterval(async () => {
+    S.job = await api('/api/job'); renderJob(); if (S.job.take === sel) renderPipe();
+    if (!S.job.running) {
+      clearInterval(poll);
+      const fresh = await api('/api/state'); S.takes = fresh.takes;
+      if (S.job.take === sel) await selectTake(sel, true); else renderTakes();
+      toast(S.job.error ? 'Stopped: ' + S.job.error : `Done: ${S.job.take}`);
+    }
+  }, 700);
+}
+function renderJob() {
+  const j = S.job, cur = j.steps.find(s => s.status === 'running');
+  $('#jobPill').innerHTML = j.running ? `<span class="dot"></span>Processing <b>${esc(j.take)}</b>${cur ? ` · ${cur.name} ${esc(cur.detail || '')}` : ''}` : 'Idle · local only';
+  if (S.job.take === sel) renderPipe();
+}
+
+/* upload */
+const drop = $('#drop');
+$('#upl').onchange = e => e.target.files[0] && upload(e.target.files[0]);
+['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => e.dataTransfer.files[0] && upload(e.dataTransfer.files[0]));
+async function upload(file) {
+  toast(`Uploading ${file.name}…`);
+  try {
+    const r = await api('/api/upload?name=' + encodeURIComponent(file.name), file, true);
+    S = await api('/api/state'); sel = r.name; renderTakes(); await selectTake(r.name); toast('Uploaded. Press Check or Process.');
+  } catch (e) { toast(e.message); }
+}
+
+/* ---------- template ---------- */
+function renderTemplate() {
+  const tp = S.brand.template, c = S.brand.colors;
+  $('#tplForm').innerHTML = `<h3>Template</h3>
+    <h4>Sequence</h4>
+    ${tp.segments.map((s, i) => `<div class="seg ${s.on === false ? 'off' : ''}">
+      <span class="mv"><button data-mv="${i}" data-d="-1">▲</button><button data-mv="${i}" data-d="1">▼</button></span>
+      <div><b>${SEG[s.type]}</b><br><small>${s.type === 'creator' ? 'approved lines, captioned' : s.type === 'claim' ? 'claim + footnote from library' : s.type === 'end' ? 'offer, CTA, #ad disclosure' : s.type === 'product' ? 'packshot, name, price' : 'brand + hook line'}</small></div>
+      <span class="dur">${s.type === 'creator' ? '<span class="muted">from take</span>' : `<input type="number" step="0.1" min="0.5" max="8" value="${s.dur}" data-dur="${i}"> s`}</span>
+      <input type="checkbox" title="include" data-on="${i}" ${s.on !== false ? 'checked' : ''} ${s.type === 'creator' ? 'disabled' : ''}>
+    </div>`).join('')}
+    <h4>Formats</h4>${Object.keys(S.formats).map(f => `<label class="chk"><input type="checkbox" data-fmt="${f}" ${tp.formats.includes(f) ? 'checked' : ''}>${f}</label>`).join('')}
+    <h4>Copy</h4>
+    <label>Hook card line<input data-k="hook_text" value="${esc(tp.hook_text)}"></label>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+      <label>Offer code<input data-k="offer_code" value="${esc(tp.offer_code)}"></label>
+      <label>Offer<input data-k="offer_text" value="${esc(tp.offer_text)}"></label>
+      <label>Button<input data-k="cta" value="${esc(tp.cta)}"></label></div>
+    <label>Disclosure<input data-b="disclosure" value="${esc(S.brand.disclosure)}"></label>
+    <h4>Brand colours</h4><div class="colors">
+      <label>Background<input type="color" data-c="bg" value="${c.bg}"></label>
+      <label>Text<input type="color" data-c="text" value="${c.text}"></label>
+      <label>Default accent<input type="color" data-c="primary" value="${c.primary}"></label></div>`;
+  $('#pvProd').innerHTML = S.products.map(p => `<option value="${esc(p.sku)}">${esc(p.name)} ${esc(p.size)}</option>`).join('');
+  $('#pvFmt').innerHTML = Object.keys(S.formats).map(f => `<option>${f}</option>`).join('');
+  renderPreview();
+}
+$('#tplForm').addEventListener('click', e => {
+  const b = e.target.closest('[data-mv]'); if (!b) return;
+  const segs = S.brand.template.segments, i = +b.dataset.mv, j = i + +b.dataset.d;
+  if (j < 0 || j >= segs.length) return;
+  [segs[i], segs[j]] = [segs[j], segs[i]]; renderTemplate();
+});
+$('#tplForm').addEventListener('input', e => {
+  const d = e.target.dataset, tp = S.brand.template;
+  if (d.dur) tp.segments[d.dur].dur = +e.target.value;
+  else if (d.on) { tp.segments[d.on].on = e.target.checked; e.target.closest('.seg').classList.toggle('off', !e.target.checked); }
+  else if (d.fmt) tp.formats = Object.keys(S.formats).filter(f => $(`[data-fmt="${f}"]`).checked);
+  else if (d.k) tp[d.k] = e.target.value;
+  else if (d.b) S.brand[d.b] = e.target.value;
+  else if (d.c) S.brand.colors[d.c] = e.target.value;
+  schedulePreview();
+});
+$('#pvProd').onchange = $('#pvFmt').onchange = () => renderPreview();
+function schedulePreview() { clearTimeout(prevTimer); prevTimer = setTimeout(renderPreview, 200); }
+
+async function renderPreview() {
+  if (!S || !$('#pvFmt').value) return;
+  const fmt = $('#pvFmt').value, [w, h] = S.formats[fmt];
+  const p = S.products.find(x => x.sku === $('#pvProd').value) || S.products[0];
+  const W = 150, sc = W / w, H = Math.round(h * sc);
+  const segs = S.brand.template.segments.filter(s => s.on !== false || s.type === 'creator');
+  const clip = R?.clean || S.takes.find(x => x.name === sel)?.url;
+  $('#strip').innerHTML = segs.map((s, i) => `<div class="cardbox"><div class="frame" style="width:${W}px;height:${H}px">${s.type === 'creator'
+      ? (clip ? `<video src="${clip.split('?')[0]}#t=2.5" muted preload="metadata"></video>` : '<div class="ph2">creator clip</div>')
+      : `<iframe data-i="${i}" style="width:${w}px;height:${h}px;transform:scale(${sc})"></iframe>`}</div>
+      <small>${SEG[s.type]}${s.type === 'creator' ? '' : ` · ${s.dur}s`}</small></div>`).join('<span class="arrow">→</span>');
+  const cards = segs.filter(s => s.type !== 'creator').reduce((a, s) => a + (+s.dur || 0), 0);
+  $('#pvTotal').textContent = `cards ${cards.toFixed(1)}s + creator clip · ${S.brand.template.formats.length} format(s) × ${S.products.length} products = ${S.brand.template.formats.length * S.products.length} ads per take`;
+  await Promise.all(segs.map(async (s, i) => {
+    if (s.type === 'creator') return;
+    const html = await api('/api/preview', {kind: s.type, fmt, brand: S.brand, product: p});
+    const f = $(`#strip iframe[data-i="${i}"]`); if (f) f.srcdoc = html;
+  }));
+}
+
+/* ---------- script & claims ---------- */
+function renderScript() {
+  const claimIds = Object.keys(S.brand.claims);
+  $('#lines').innerHTML = S.script.lines.map((l, i) => `<div class="line">
+    <span class="mv"><button data-lmv="${i}" data-d="-1">▲</button><button data-lmv="${i}" data-d="1">▼</button></span>
+    <input data-l="${i}" data-f="id" value="${esc(l.id)}" title="line id">
+    <select data-l="${i}" data-f="type">${['hook', 'claim', 'personal', 'cta'].map(x => `<option ${x === l.type ? 'selected' : ''}>${x}</option>`).join('')}</select>
+    <select data-l="${i}" data-f="claim_id" ${l.type === 'claim' ? '' : 'disabled'}><option value="">–</option>${claimIds.map(x => `<option ${x === l.claim_id ? 'selected' : ''}>${x}</option>`).join('')}</select>
+    <div><textarea rows="2" data-l="${i}" data-f="text">${esc(l.text)}</textarea><span class="req"><input type="checkbox" data-l="${i}" data-f="required" ${l.required ? 'checked' : ''}> required, re-take if missing</span></div>
+    <button class="x" data-ldel="${i}" title="remove">×</button></div>`).join('');
+  $('#claims').innerHTML = claimIds.map(id => { const c = S.brand.claims[id]; return `<div class="claim"><b>${esc(id)}</b>
+    <label>Card text<input data-cl="${esc(id)}" data-f="card" value="${esc(c.card)}"></label>
+    <label>Footnote<input data-cl="${esc(id)}" data-f="footnote" value="${esc(c.footnote)}"></label>
+    <label>Markets<input data-cl="${esc(id)}" data-f="markets" value="${esc((c.markets || []).join(', '))}"></label></div>`; }).join('');
+  $('#banned').value = S.brand.banned_phrases.join('\n');
+}
+$('#lines').addEventListener('input', e => {
+  const d = e.target.dataset; if (d.l == null) return;
+  const l = S.script.lines[d.l];
+  l[d.f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+  if (d.f === 'type') { if (l.type !== 'claim') delete l.claim_id; renderScript(); }
+});
+$('#lines').addEventListener('click', e => {
+  const L = S.script.lines, m = e.target.closest('[data-lmv]'), x = e.target.closest('[data-ldel]');
+  if (m) { const i = +m.dataset.lmv, j = i + +m.dataset.d; if (j >= 0 && j < L.length) { [L[i], L[j]] = [L[j], L[i]]; renderScript(); } }
+  if (x) { L.splice(+x.dataset.ldel, 1); renderScript(); }
+});
+$('#addLine').onclick = () => { S.script.lines.push({id: 'line' + (S.script.lines.length + 1), type: 'personal', required: false, text: ''}); renderScript(); };
+$('#claims').addEventListener('input', e => {
+  const d = e.target.dataset; if (!d.cl) return;
+  S.brand.claims[d.cl][d.f] = d.f === 'markets' ? e.target.value.split(',').map(s => s.trim()).filter(Boolean) : e.target.value;
+});
+$('#addClaim').onclick = () => { let n = Object.keys(S.brand.claims).length + 1; while (S.brand.claims['C' + n]) n++; S.brand.claims['C' + n] = {card: '', footnote: '', markets: []}; renderScript(); renderProducts(); };
+$('#banned').oninput = e => S.brand.banned_phrases = e.target.value.split('\n').map(s => s.trim()).filter(Boolean);
+
+/* ---------- products ---------- */
+let packFor = null;
+function renderProducts() {
+  const claimIds = Object.keys(S.brand.claims);
+  $('#prodRows').innerHTML = S.products.map((p, i) => `<tr>
+    <td><input data-p="${i}" data-f="sku" value="${esc(p.sku)}"></td>
+    <td><input data-p="${i}" data-f="name" value="${esc(p.name)}"></td>
+    <td><input data-p="${i}" data-f="size" value="${esc(p.size)}" style="width:110px"></td>
+    <td><input data-p="${i}" data-f="price" value="${esc(p.price)}" style="width:90px"></td>
+    <td><input type="color" data-p="${i}" data-f="color" value="${esc(p.color || S.brand.colors.primary)}"></td>
+    <td><select data-p="${i}" data-f="claim_id">${claimIds.map(x => `<option ${x === p.claim_id ? 'selected' : ''}>${x}</option>`).join('')}</select></td>
+    <td><div class="pack">${p.image ? `<img src="/files/${esc(p.image)}?v=${Date.now()}">` : '<span class="none">CSS<br>bottle</span>'}<button data-pack="${i}">Upload</button>${p.image ? `<button data-unpack="${i}">Clear</button>` : ''}</div></td>
+    <td><button class="x" data-pdel="${i}">×</button></td></tr>`).join('');
+}
+$('#prodRows').addEventListener('input', e => { const d = e.target.dataset; if (d.p != null) S.products[d.p][d.f] = e.target.value; schedulePreview(); });
+$('#prodRows').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.pack != null) { packFor = +b.dataset.pack; $('#packUpl').click(); }
+  if (b.dataset.unpack != null) { S.products[b.dataset.unpack].image = ''; renderProducts(); }
+  if (b.dataset.pdel != null) { S.products.splice(+b.dataset.pdel, 1); renderProducts(); }
+});
+$('#packUpl').onchange = async e => {
+  const f = e.target.files[0]; if (!f || packFor == null) return;
+  const p = S.products[packFor];
+  try {
+    const r = await api(`/api/packshot?sku=${encodeURIComponent(p.sku)}&name=${encodeURIComponent(f.name)}`, f, true);
+    p.image = r.image; renderProducts(); renderPreview(); toast('Packshot uploaded. Save to keep it.');
+  } catch (err) { toast(err.message); }
+  e.target.value = '';
+};
+$('#addProd').onclick = () => { S.products.push({sku: 'SKU-' + (S.products.length + 1), name: '', size: '', price: '', color: S.brand.colors.primary, claim_id: Object.keys(S.brand.claims)[0], image: ''}); renderProducts(); };
+
+/* ---------- save ---------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-save]'); if (!b) return;
+  const what = b.dataset.save;
+  const body = what === 'brand' ? {brand: S.brand} : what === 'script' ? {script: S.script, brand: S.brand} : {products: S.products};
+  try { await api('/api/save', body); } catch (err) { return toast('Not saved: ' + err.message); }
+  S = {...S, ...(await api('/api/state'))};
+  renderTemplate(); renderScript(); renderProducts(); renderAds();
+  toast('Saved');
+  if (b.dataset.then) { show('studio'); run(b.dataset.then === 'full'); }
+});
+
+/* ---------- how it works ---------- */
+function renderHow() {
+  const tm = R?.run?.timings || {};
+  $('#flow').innerHTML = STEPS.map(([k, label, tech, file], i) => `<div class="node"><em>${tm[k] != null ? tm[k].toFixed(1) + ' s' : ''}</em>
+    <b>${i + 1}. ${label}</b><code>${file}</code><p>${tech}</p></div>`).join('');
+  const r = S.rules;
+  $('#rules').innerHTML = `
+    <li>For each script line, search the next <b>${r.SEARCH_AHEAD}</b> transcript words for the closest span.</li>
+    <li><b>Near-verbatim:</b> fuzzy match ≥ <b>${r.CLAIM_EXACT}</b> for claims, ≥ <b>${r.LINE_EXACT}</b> for other lines → <span class="chip c-ok">matched</span></li>
+    <li><b>Claims must keep every key word.</b> A dropped qualifier (“visibly”, “helps”) → <span class="chip c-warn">reworded claim</span>, sent to a reviewer.</li>
+    <li><b>Same meaning:</b> multilingual MiniLM similarity ≥ <b>${r.LINE_PARAPHRASE}</b> → <span class="chip c-info">paraphrased</span>; for claims ≥ <b>${r.CLAIM_REWORDED}</b> and still reviewed.</li>
+    <li><b>Leftover speech</b> of ${r.MIN_OFFSCRIPT}+ real words → <span class="chip c-warn">off-script</span>, reviewed.</li>
+    <li><b>Banned phrases</b> anywhere → <span class="chip c-bad">blocked</span>; required line missing → <span class="chip c-bad">re-take</span>.</li>
+    <li>Only matched and paraphrased lines survive the auto-cut. Claims always appear on the template's claim card with their footnote.</li>`;
+}
+
+/* ---------- nav ---------- */
+function show(v) { $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $$('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v)); if (v === 'template') renderPreview(); if (v === 'how') renderHow(); }
+$$('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
+
+refresh().catch(e => toast('Could not reach the server: ' + e.message));
+</script>
+</body>
+</html>
